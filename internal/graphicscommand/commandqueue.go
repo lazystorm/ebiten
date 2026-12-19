@@ -394,97 +394,68 @@ func prependPreservedUniforms(uniforms []uint32, shader *Shader, dst *Image, src
 	uniforms[0] = math.Float32bits(float32(dw))
 	uniforms[1] = math.Float32bits(float32(dh))
 
-	if srcs[0] != nil {
-		w, h := srcs[0].InternalSize()
-		uniforms[2] = math.Float32bits(float32(w))
-		uniforms[3] = math.Float32bits(float32(h))
-	} else {
-		uniforms[2] = 0
-		uniforms[3] = 0
-	}
-	if srcs[1] != nil {
-		w, h := srcs[1].InternalSize()
-		uniforms[4] = math.Float32bits(float32(w))
-		uniforms[5] = math.Float32bits(float32(h))
-	} else {
-		uniforms[4] = 0
-		uniforms[5] = 0
-	}
-	if srcs[2] != nil {
-		w, h := srcs[2].InternalSize()
-		uniforms[6] = math.Float32bits(float32(w))
-		uniforms[7] = math.Float32bits(float32(h))
-	} else {
-		uniforms[6] = 0
-		uniforms[7] = 0
-	}
-	if srcs[3] != nil {
-		w, h := srcs[3].InternalSize()
-		uniforms[8] = math.Float32bits(float32(w))
-		uniforms[9] = math.Float32bits(float32(h))
-	} else {
-		uniforms[8] = 0
-		uniforms[9] = 0
+	for i := range graphics.ShaderSrcImageCount {
+		base := 2 + 2*i
+		if srcs[i] != nil {
+			w, h := srcs[i].InternalSize()
+			uniforms[base] = math.Float32bits(float32(w))
+			uniforms[base+1] = math.Float32bits(float32(h))
+		} else {
+			uniforms[base] = 0
+			uniforms[base+1] = 0
+		}
 	}
 
 	dr := imageRectangleToRectangleF32(dstRegion)
 
 	// Set the destination region origin.
-	uniforms[10] = math.Float32bits(dr.x)
-	uniforms[11] = math.Float32bits(dr.y)
+	dstOrigBase := 2 + 2*graphics.ShaderSrcImageCount
+	uniforms[dstOrigBase] = math.Float32bits(dr.x)
+	uniforms[dstOrigBase+1] = math.Float32bits(dr.y)
 
 	// Set the destination region size.
-	uniforms[12] = math.Float32bits(dr.width)
-	uniforms[13] = math.Float32bits(dr.height)
+	uniforms[dstOrigBase+2] = math.Float32bits(dr.width)
+	uniforms[dstOrigBase+3] = math.Float32bits(dr.height)
 
 	var srs [graphics.ShaderSrcImageCount]rectangleF32
 	for i, r := range srcRegions {
 		srs[i] = imageRectangleToRectangleF32(r)
 	}
 
-	// Set the source region origins.
-	uniforms[14] = math.Float32bits(srs[0].x)
-	uniforms[15] = math.Float32bits(srs[0].y)
-	uniforms[16] = math.Float32bits(srs[1].x)
-	uniforms[17] = math.Float32bits(srs[1].y)
-	uniforms[18] = math.Float32bits(srs[2].x)
-	uniforms[19] = math.Float32bits(srs[2].y)
-	uniforms[20] = math.Float32bits(srs[3].x)
-	uniforms[21] = math.Float32bits(srs[3].y)
-
-	// Set the source region sizes.
-	uniforms[22] = math.Float32bits(srs[0].width)
-	uniforms[23] = math.Float32bits(srs[0].height)
-	uniforms[24] = math.Float32bits(srs[1].width)
-	uniforms[25] = math.Float32bits(srs[1].height)
-	uniforms[26] = math.Float32bits(srs[2].width)
-	uniforms[27] = math.Float32bits(srs[2].height)
-	uniforms[28] = math.Float32bits(srs[3].width)
-	uniforms[29] = math.Float32bits(srs[3].height)
+	// Set the source region origins and sizes.
+	origBase := graphics.SourceImageRegionOriginUniformDwordIndex
+	sizeBase := graphics.SourceImageRegionSizeUniformDwordIndex
+	for i := range graphics.ShaderSrcImageCount {
+		uniforms[origBase+2*i] = math.Float32bits(srs[i].x)
+		uniforms[origBase+2*i+1] = math.Float32bits(srs[i].y)
+		uniforms[sizeBase+2*i] = math.Float32bits(srs[i].width)
+		uniforms[sizeBase+2*i+1] = math.Float32bits(srs[i].height)
+	}
 
 	// Set the projection matrix.
-	uniforms[30] = math.Float32bits(2 / float32(dw))
-	uniforms[31] = 0
-	uniforms[32] = 0
-	uniforms[33] = 0
-	uniforms[34] = 0
-	uniforms[35] = math.Float32bits(2 / float32(dh))
-	uniforms[36] = 0
-	uniforms[37] = 0
-	uniforms[38] = 0
-	uniforms[39] = 0
-	uniforms[40] = math.Float32bits(1)
-	uniforms[41] = 0
-	uniforms[42] = math.Float32bits(-1)
-	uniforms[43] = math.Float32bits(-1)
-	uniforms[44] = 0
-	uniforms[45] = math.Float32bits(1)
+	projBase := graphics.ProjectionMatrixUniformDwordIndex
+	uniforms[projBase+0] = math.Float32bits(2 / float32(dw))
+	uniforms[projBase+1] = 0
+	uniforms[projBase+2] = 0
+	uniforms[projBase+3] = 0
+	uniforms[projBase+4] = 0
+	uniforms[projBase+5] = math.Float32bits(2 / float32(dh))
+	uniforms[projBase+6] = 0
+	uniforms[projBase+7] = 0
+	uniforms[projBase+8] = 0
+	uniforms[projBase+9] = 0
+	uniforms[projBase+10] = math.Float32bits(1)
+	uniforms[projBase+11] = 0
+	uniforms[projBase+12] = math.Float32bits(-1)
+	uniforms[projBase+13] = math.Float32bits(-1)
+	uniforms[projBase+14] = 0
+	uniforms[projBase+15] = math.Float32bits(1)
 
 	return uniforms
 }
 
 // Confirm the concrete value of graphics.PreservedUniformDwordCount.
-var _ [0]struct{} = [graphics.PreservedUniformDwordCount - 46]struct{}{}
+var _ [0]struct{} = [graphics.PreservedUniformDwordCount - 70]struct{}{}
 
 type commandQueuePool struct {
 	cache []*commandQueue

@@ -747,7 +747,7 @@ type DrawTrianglesShaderOptions struct {
 	// Images is a set of the source images.
 	// In the texel mode, all the image sizes must be the same.
 	// The pixel mode allows images of different sizes.
-	Images [4]*Image
+	Images [8]*Image
 
 	// FillRule indicates the rule how an overlapped region is rendered.
 	//
@@ -1006,7 +1006,7 @@ type DrawRectShaderOptions struct {
 
 	// Images is a set of the source images.
 	// All the images' sizes must be the same.
-	Images [4]*Image
+	Images [8]*Image
 }
 
 // Check the number of images.
