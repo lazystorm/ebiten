@@ -54,6 +54,7 @@ func Prelude() string {
 using namespace metal;
 
 constexpr sampler __texelSampler(coord::pixel, filter::nearest, address::clamp_to_zero);
+constexpr sampler __linearSampler(coord::pixel, filter::linear, address::clamp_to_edge);
 
 template<typename T, typename U>
 T mod(T x, U y) {
@@ -413,6 +414,9 @@ func (c *compileContext) block(p *shaderir.Program, topBlock, block *shaderir.Bl
 			if callee.Type == shaderir.BuiltinFuncExpr && callee.BuiltinFunc == shaderir.TexelAt {
 				// The sampler returns a transparent texel for a position outside the texture.
 				return fmt.Sprintf("%s.sample(__texelSampler, %s)", args[0], strings.Join(args[1:], ", "))
+			}
+			if callee.Type == shaderir.BuiltinFuncExpr && callee.BuiltinFunc == shaderir.SampleLinearAt {
+				return fmt.Sprintf("%s.sample(__linearSampler, %s, level(0.0))", args[0], args[1])
 			}
 			if callee.Type == shaderir.BuiltinFuncExpr && (callee.BuiltinFunc == shaderir.Min || callee.BuiltinFunc == shaderir.Max) {
 				result := args[0]

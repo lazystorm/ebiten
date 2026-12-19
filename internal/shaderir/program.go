@@ -308,8 +308,9 @@ const (
 	Dfdy        BuiltinFunc = "dfdy"
 	Fwidth      BuiltinFunc = "fwidth"
 	DiscardF    BuiltinFunc = "discard"
-	TexelAt     BuiltinFunc = "__texelAt"
-	FrontFacing BuiltinFunc = "frontfacing"
+	TexelAt        BuiltinFunc = "__texelAt"
+	SampleLinearAt BuiltinFunc = "__sampleLinearAt"
+	FrontFacing    BuiltinFunc = "frontfacing"
 )
 
 func ParseBuiltinFunc(str string) (BuiltinFunc, bool) {
@@ -368,6 +369,7 @@ func ParseBuiltinFunc(str string) (BuiltinFunc, bool) {
 		Fwidth,
 		DiscardF,
 		TexelAt,
+		SampleLinearAt,
 		FrontFacing:
 		return BuiltinFunc(str), true
 	}

@@ -148,6 +148,7 @@ func Compile(p *shaderir.Program) (vertexShader, pixelShader, vertexPrelude, pix
 			for i := 0; i < p.TextureCount; i++ {
 				lines = append(lines, fmt.Sprintf("Texture2D T%[1]d : register(t%[1]d);", i))
 			}
+			lines = append(lines, "SamplerState S0 : register(s0);")
 		}
 		return lines
 	}
@@ -516,6 +517,8 @@ func (c *compileContext) block(p *shaderir.Program, topBlock, block *shaderir.Bl
 				case shaderir.TexelAt:
 					// Floor the position so that a negative position is out of the texture.
 					return fmt.Sprintf("%s.Load(int3(int2(floor(%s)), 0))", args[0], strings.Join(args[1:], ", "))
+				case shaderir.SampleLinearAt:
+					return fmt.Sprintf("%s.SampleLevel(S0, (%s) / max(%s, float2(1.0, 1.0)), 0.0)", args[0], args[1], args[2])
 				}
 			}
 			if callee.Type == shaderir.BuiltinFuncExpr && (callee.BuiltinFunc == shaderir.Min || callee.BuiltinFunc == shaderir.Max) {

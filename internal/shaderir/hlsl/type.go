@@ -147,6 +147,8 @@ func (c *compileContext) builtinFuncString(f shaderir.BuiltinFunc) string {
 		return "ddy"
 	case shaderir.TexelAt:
 		return "?(__texelAt)"
+	case shaderir.SampleLinearAt:
+		return "?(__sampleLinearAt)"
 	default:
 		return string(f)
 	}

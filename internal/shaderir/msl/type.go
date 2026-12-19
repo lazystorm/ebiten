@@ -153,6 +153,8 @@ func builtinFuncString(f shaderir.BuiltinFunc) string {
 		return "rsqrt"
 	case shaderir.TexelAt:
 		return "?(__texelAt)"
+	case shaderir.SampleLinearAt:
+		return "?(__sampleLinearAt)"
 	}
 	return string(f)
 }

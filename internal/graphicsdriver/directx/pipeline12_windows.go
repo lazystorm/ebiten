@@ -348,12 +348,27 @@ func (p *pipelineStates) ensureRootSignature(device *_ID3D12Device) (*_ID3D12Roo
 		},
 	}
 
+	staticSampler := _D3D12_STATIC_SAMPLER_DESC{
+		Filter:           _D3D12_FILTER_MIN_MAG_LINEAR_MIP_POINT,
+		AddressU:         _D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
+		AddressV:         _D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
+		AddressW:         _D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
+		MaxAnisotropy:    1,
+		ComparisonFunc:   _D3D12_COMPARISON_FUNC_NEVER,
+		BorderColor:      _D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK,
+		MinLOD:           0,
+		MaxLOD:           math.MaxFloat32,
+		ShaderRegister:   0,
+		RegisterSpace:    0,
+		ShaderVisibility: _D3D12_SHADER_VISIBILITY_PIXEL,
+	}
+
 	// Create a root signature.
 	sig, err := _D3D12SerializeRootSignature(&_D3D12_ROOT_SIGNATURE_DESC{
 		NumParameters:     uint32(len(rootParams)),
 		pParameters:       &rootParams[0],
-		NumStaticSamplers: 0,
-		pStaticSamplers:   nil,
+		NumStaticSamplers: 1,
+		pStaticSamplers:   &staticSampler,
 		Flags:             _D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT,
 	}, _D3D_ROOT_SIGNATURE_VERSION_1_0)
 	if err != nil {

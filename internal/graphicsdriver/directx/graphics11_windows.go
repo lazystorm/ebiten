@@ -16,6 +16,7 @@ package directx
 
 import (
 	"fmt"
+	"math"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -164,6 +165,7 @@ type graphics11 struct {
 	indexBufferSizeInBytes uint32
 
 	rasterizerState *_ID3D11RasterizerState
+	linearSampler   *_ID3D11SamplerState
 	blendStates     map[blendStateKey]*_ID3D11BlendState
 
 	vsyncEnabled bool
@@ -276,6 +278,30 @@ func newGraphics11(useWARP bool, useDebugLayer bool) (gr11 *graphics11, ferr err
 		}()
 	}
 	g.deviceContext.RSSetState(g.rasterizerState)
+
+	if g.linearSampler == nil {
+		ss, err := g.device.CreateSamplerState(&_D3D11_SAMPLER_DESC{
+			Filter:         _D3D11_FILTER_MIN_MAG_LINEAR_MIP_POINT,
+			AddressU:       _D3D11_TEXTURE_ADDRESS_CLAMP,
+			AddressV:       _D3D11_TEXTURE_ADDRESS_CLAMP,
+			AddressW:       _D3D11_TEXTURE_ADDRESS_CLAMP,
+			MaxAnisotropy:  1,
+			ComparisonFunc: _D3D11_COMPARISON_NEVER,
+			MinLOD:         0,
+			MaxLOD:         math.MaxFloat32,
+		})
+		if err != nil {
+			return nil, err
+		}
+		g.linearSampler = ss
+		defer func() {
+			if ferr != nil {
+				g.linearSampler.Release()
+				g.linearSampler = nil
+			}
+		}()
+	}
+	g.deviceContext.PSSetSamplers(0, []*_ID3D11SamplerState{g.linearSampler})
 
 	return g, nil
 }

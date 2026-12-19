@@ -20,6 +20,9 @@ import (
 	"testing"
 
 	"github.com/hajimehoshi/ebiten/v2/internal/graphics"
+	"github.com/hajimehoshi/ebiten/v2/internal/shaderir/glsl"
+	"github.com/hajimehoshi/ebiten/v2/internal/shaderir/hlsl"
+	"github.com/hajimehoshi/ebiten/v2/internal/shaderir/msl"
 )
 
 func TestCompileShaderUnitDirective(t *testing.T) {
@@ -73,5 +76,45 @@ func Fragment(dstPos vec4, src0Pos vec2, color vec4) vec4 {
 				t.Errorf("CompileShader must not return an error but returned %v", err)
 			}
 		})
+	}
+}
+
+func TestCompileShaderLinearSamplingAndEightImages(t *testing.T) {
+	const src = `//kage:unit pixels
+
+package main
+
+func Fragment(dstPos vec4, src0Pos vec2, color vec4) vec4 {
+	a := imageSrc0LinearAt(src0Pos)
+	b := imageSrc0LinearUnsafeAt(src0Pos)
+	c := imageSrc7LinearAtFromSrc0Pos(src0Pos)
+	d := imageSrc7LinearUnsafeAtFromSrc0Pos(src0Pos)
+	return (a + b + c + d) * 0.25
+}
+`
+	ir, err := graphics.CompileShader([]byte(src))
+	if err != nil {
+		t.Fatalf("CompileShader failed: %v", err)
+	}
+	if ir.TextureCount != 8 {
+		t.Fatalf("ir.TextureCount = %d, want 8", ir.TextureCount)
+	}
+	_, glslFrag := glsl.Compile(ir, glsl.GLSLVersionDefault)
+	if !strings.Contains(glslFrag, "textureLod(T0,") || !strings.Contains(glslFrag, "textureLod(T7,") {
+		t.Errorf("GLSL fragment missing textureLod for T0/T7:\n%s", glslFrag)
+	}
+	_, hlslFrag, _, _ := hlsl.Compile(ir)
+	if !strings.Contains(hlslFrag, "SamplerState S0 : register(s0);") {
+		t.Errorf("HLSL fragment missing SamplerState S0:\n%s", hlslFrag)
+	}
+	if !strings.Contains(hlslFrag, "T0.SampleLevel(S0,") || !strings.Contains(hlslFrag, "T7.SampleLevel(S0,") {
+		t.Errorf("HLSL fragment missing SampleLevel for T0/T7:\n%s", hlslFrag)
+	}
+	mslSrc := msl.Compile(ir)
+	if !strings.Contains(mslSrc, "constexpr sampler __linearSampler(coord::pixel, filter::linear, address::clamp_to_edge);") {
+		t.Errorf("MSL missing __linearSampler:\n%s", mslSrc)
+	}
+	if !strings.Contains(mslSrc, "T0.sample(__linearSampler,") || !strings.Contains(mslSrc, "T7.sample(__linearSampler,") {
+		t.Errorf("MSL missing linear sample for T0/T7:\n%s", mslSrc)
 	}
 }

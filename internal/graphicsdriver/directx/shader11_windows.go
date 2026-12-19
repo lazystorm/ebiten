@@ -127,6 +127,9 @@ func (s *shader11) use(uniforms []uint32, srcs [graphics.ShaderSrcImageCount]*im
 		srvs[i] = srv
 	}
 	s.graphics.deviceContext.PSSetShaderResources(0, srvs[:])
+	if s.graphics.linearSampler != nil {
+		s.graphics.deviceContext.PSSetSamplers(0, []*_ID3D11SamplerState{s.graphics.linearSampler})
+	}
 
 	return nil
 }

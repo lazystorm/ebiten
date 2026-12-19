@@ -180,6 +180,24 @@ func imageSrc%[1]dAt%[3]s(pos vec2) vec4 {
 	in := step(__imageSrcRegionOrigins[0], pos) - step(__imageSrcRegionOrigins[0] + __imageSrcRegionSizes[%[1]d], pos)
 	return __texelAt(__t%[1]d, %[2]s) * in.x * in.y
 }
+
+// imageSrc%[1]dLinearUnsafeAt%[3]s samples the source image with hardware bilinear filtering.
+// The position is in the 0th source image's texture.
+// The result is undefined when the position is outside the image.
+func imageSrc%[1]dLinearUnsafeAt%[3]s(pos vec2) vec4 {
+	return __sampleLinearAt(__t%[1]d, %[2]s, __imageSrcTextureSizes[%[1]d])
+}
+
+// imageSrc%[1]dLinearAt%[3]s samples the source image with hardware bilinear filtering,
+// clamping the sample coordinate to valid texel centers within the image region and
+// returning transparent outside the region.
+func imageSrc%[1]dLinearAt%[3]s(pos vec2) vec4 {
+	in := step(__imageSrcRegionOrigins[0], pos) - step(__imageSrcRegionOrigins[0] + __imageSrcRegionSizes[%[1]d], pos)
+	p := %[2]s
+	lo := __imageSrcRegionOrigins[%[1]d] + vec2(0.5)
+	hi := max(lo, __imageSrcRegionOrigins[%[1]d] + __imageSrcRegionSizes[%[1]d] - vec2(0.5))
+	return __sampleLinearAt(__t%[1]d, clamp(p, lo, hi), __imageSrcTextureSizes[%[1]d]) * in.x * in.y
+}
 `, i, texPos, suffix); err != nil {
 			return err
 		}
