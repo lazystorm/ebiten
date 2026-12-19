@@ -63,15 +63,39 @@ const (
 	_GWL_EXSTYLE = -20
 
 	_WS_EX_NOREDIRECTIONBITMAP = 0x00200000
+
+	_DWMWA_CLOAKED = 14
 )
 
 var (
 	user32 = windows.NewLazySystemDLL("user32.dll")
+	dwmapi = windows.NewLazySystemDLL("dwmapi.dll")
 
-	procGetWindowLongW = user32.NewProc("GetWindowLongW")
+	procGetWindowLongW        = user32.NewProc("GetWindowLongW")
+	procIsIconic              = user32.NewProc("IsIconic")
+	procDwmGetWindowAttribute = dwmapi.NewProc("DwmGetWindowAttribute")
 )
 
 func _GetWindowLongW(hwnd windows.HWND, index int32) int32 {
 	r, _, _ := procGetWindowLongW.Call(uintptr(hwnd), uintptr(index))
 	return int32(r)
+}
+
+func _IsIconic(hwnd windows.HWND) bool {
+	r, _, _ := procIsIconic.Call(uintptr(hwnd))
+	return r != 0
+}
+
+func _IsWindowCloaked(hwnd windows.HWND) bool {
+	if procDwmGetWindowAttribute.Find() != nil {
+		return false
+	}
+	var cloaked uint32
+	r, _, _ := procDwmGetWindowAttribute.Call(
+		uintptr(hwnd),
+		uintptr(_DWMWA_CLOAKED),
+		uintptr(unsafe.Pointer(&cloaked)),
+		unsafe.Sizeof(cloaked),
+	)
+	return r == 0 && cloaked != 0
 }

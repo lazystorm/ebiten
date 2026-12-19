@@ -156,6 +156,8 @@ type graphicsInfra struct {
 	bufferWidth  int
 	bufferHeight int
 
+	window windows.HWND
+
 	cleanup runtime.Cleanup
 }
 
@@ -281,6 +283,7 @@ func (g *graphicsInfra) initSwapChain(width, height int, device unsafe.Pointer, 
 	if g.swapChain != nil {
 		return fmt.Errorf("directx: swap chain must not be initialized at initSwapChain, but is already done")
 	}
+	g.window = window
 
 	// If the window was created without a redirection surface (see internal/glfw), it can only
 	// display content through a DirectComposition visual tree. Presenting this way also avoids the
@@ -540,9 +543,18 @@ func (g *graphicsInfra) currentBackBufferIndex() (int, error) {
 	return int(g.swapChain4.GetCurrentBackBufferIndex()), nil
 }
 
+func (g *graphicsInfra) isWindowProactivelyOccluded() bool {
+	return g.window != 0 && (_IsIconic(g.window) || _IsWindowCloaked(g.window))
+}
+
 func (g *graphicsInfra) present(vsyncEnabled bool) error {
 	if g.swapChain == nil {
 		return fmt.Errorf("directx: swap chain must be initialized at present, but is not")
+	}
+
+	if g.isWindowProactivelyOccluded() {
+		g.occluded.Store(true)
+		return nil
 	}
 
 	var syncInterval uint32
